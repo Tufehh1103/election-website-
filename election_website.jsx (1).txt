@@ -1,0 +1,553 @@
+import React, { useState, useEffect } from 'react';
+import { Check, LogOut, Home, Users, Vote } from 'lucide-react';
+
+export default function ElectionApp() {
+  const [currentPage, setCurrentPage] = useState('home');
+  const [currentUser, setCurrentUser] = useState(null);
+  const [voters, setVoters] = useState([]);
+  const [candidates, setCandidates] = useState([
+    {
+      id: 1,
+      name: 'Candidate One',
+      position: 'President',
+      bio: 'Experience in leadership and student representation',
+      photo: '👤',
+      votes: 0
+    },
+    {
+      id: 2,
+      name: 'Candidate Two',
+      position: 'President',
+      bio: 'Committed to academic excellence and welfare',
+      photo: '👤',
+      votes: 0
+    },
+    {
+      id: 3,
+      name: 'Candidate Three',
+      position: 'Secretary',
+      bio: 'Strong organizational and communication skills',
+      photo: '👤',
+      votes: 0
+    }
+  ]);
+  const [votes, setVotes] = useState({});
+  const [registrationData, setRegistrationData] = useState({
+    fullName: '',
+    studentId: '',
+    email: '',
+    phone: ''
+  });
+  const [registrationMessage, setRegistrationMessage] = useState('');
+
+  // Load data from storage on mount
+  useEffect(() => {
+    const savedVoters = localStorage.getItem('voters');
+    const savedCandidates = localStorage.getItem('candidates');
+    const savedVotes = localStorage.getItem('votes');
+    
+    if (savedVoters) setVoters(JSON.parse(savedVoters));
+    if (savedCandidates) setCandidates(JSON.parse(savedCandidates));
+    if (savedVotes) setVotes(JSON.parse(savedVotes));
+  }, []);
+
+  // Save data to storage whenever it changes
+  useEffect(() => {
+    localStorage.setItem('voters', JSON.stringify(voters));
+  }, [voters]);
+
+  useEffect(() => {
+    localStorage.setItem('candidates', JSON.stringify(candidates));
+  }, [candidates]);
+
+  useEffect(() => {
+    localStorage.setItem('votes', JSON.stringify(votes));
+  }, [votes]);
+
+  const handleRegister = (e) => {
+    e.preventDefault();
+    
+    if (!registrationData.fullName || !registrationData.studentId || !registrationData.email) {
+      setRegistrationMessage('❌ Please fill all required fields');
+      return;
+    }
+
+    const voterExists = voters.some(v => v.studentId === registrationData.studentId);
+    if (voterExists) {
+      setRegistrationMessage('❌ This Student ID is already registered');
+      return;
+    }
+
+    const newVoter = {
+      id: Date.now(),
+      ...registrationData,
+      registeredAt: new Date().toLocaleString()
+    };
+
+    setVoters([...voters, newVoter]);
+    setRegistrationMessage('✓ Registration successful! You can now vote.');
+    setRegistrationData({ fullName: '', studentId: '', email: '', phone: '' });
+    
+    setTimeout(() => {
+      setCurrentPage('verify');
+    }, 1500);
+  };
+
+  const handleVerifyVoter = (studentId) => {
+    const voter = voters.find(v => v.studentId === studentId);
+    if (voter && !votes[voter.id]) {
+      setCurrentUser(voter);
+      setCurrentPage('voting');
+    } else if (votes[voter?.id]) {
+      alert('You have already voted!');
+    } else {
+      alert('Voter not found or invalid Student ID');
+    }
+  };
+
+  const handleVote = (candidateId) => {
+    if (!currentUser) return;
+
+    const updatedCandidates = candidates.map(c =>
+      c.id === candidateId ? { ...c, votes: c.votes + 1 } : c
+    );
+    setCandidates(updatedCandidates);
+
+    setVotes({
+      ...votes,
+      [currentUser.id]: candidateId
+    });
+
+    setCurrentPage('voted');
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setCurrentPage('home');
+  };
+
+  return (
+    <div style={{ minHeight: '100vh', backgroundColor: '#f8f9fa' }}>
+      {/* Header */}
+      <header style={{
+        backgroundColor: '#1e40af',
+        color: 'white',
+        padding: '20px',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+      }}>
+        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ fontSize: '24px', fontWeight: 'bold' }}>🗳️ Department Election 2026</div>
+          {currentUser && (
+            <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
+              <span style={{ fontSize: '14px' }}>Welcome, {currentUser.fullName}</span>
+              <button
+                onClick={handleLogout}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  backgroundColor: '#dc2626',
+                  color: 'white',
+                  border: 'none',
+                  padding: '8px 12px',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontSize: '14px'
+                }}
+              >
+                <LogOut size={16} /> Logout
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Navigation */}
+      {!currentUser && (
+        <nav style={{
+          backgroundColor: 'white',
+          borderBottom: '1px solid #e5e7eb',
+          padding: '15px 0'
+        }}>
+          <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', gap: '20px', paddingLeft: '20px' }}>
+            <button
+              onClick={() => setCurrentPage('home')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                backgroundColor: currentPage === 'home' ? '#1e40af' : 'transparent',
+                color: currentPage === 'home' ? 'white' : '#1e40af',
+                border: 'none',
+                padding: '10px 15px',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontWeight: currentPage === 'home' ? 'bold' : 'normal'
+              }}
+            >
+              <Home size={18} /> Home
+            </button>
+            <button
+              onClick={() => setCurrentPage('register')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                backgroundColor: currentPage === 'register' ? '#1e40af' : 'transparent',
+                color: currentPage === 'register' ? 'white' : '#1e40af',
+                border: 'none',
+                padding: '10px 15px',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontWeight: currentPage === 'register' ? 'bold' : 'normal'
+              }}
+            >
+              <Users size={18} /> Register
+            </button>
+            <button
+              onClick={() => setCurrentPage('verify')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                backgroundColor: currentPage === 'verify' ? '#1e40af' : 'transparent',
+                color: currentPage === 'verify' ? 'white' : '#1e40af',
+                border: 'none',
+                padding: '10px 15px',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontWeight: currentPage === 'verify' ? 'bold' : 'normal'
+              }}
+            >
+              <Vote size={18} /> Vote
+            </button>
+          </div>
+        </nav>
+      )}
+
+      {/* Main Content */}
+      <main style={{ maxWidth: '1200px', margin: '0 auto', padding: '40px 20px' }}>
+        {/* HOME PAGE */}
+        {currentPage === 'home' && !currentUser && (
+          <div style={{ textAlign: 'center' }}>
+            <h1 style={{ fontSize: '42px', marginBottom: '20px', color: '#1e40af' }}>Welcome to the Election Portal</h1>
+            <p style={{ fontSize: '18px', color: '#666', marginBottom: '40px', maxWidth: '600px', margin: '0 auto 40px' }}>
+              Cast your vote and make your voice heard. Register as a voter, verify your details, and select your preferred candidates.
+            </p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+              <div onClick={() => setCurrentPage('register')} style={{
+                backgroundColor: 'white',
+                padding: '30px',
+                borderRadius: '12px',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                cursor: 'pointer',
+                transition: 'transform 0.2s',
+              }} onMouseOver={e => e.currentTarget.style.transform = 'translateY(-5px)'} onMouseOut={e => e.currentTarget.style.transform = 'translateY(0)'}>
+                <div style={{ fontSize: '40px', marginBottom: '15px' }}>📝</div>
+                <h3 style={{ marginBottom: '10px', color: '#1e40af' }}>Register to Vote</h3>
+                <p style={{ color: '#666' }}>Create your voter account and get verified</p>
+              </div>
+              <div onClick={() => setCurrentPage('verify')} style={{
+                backgroundColor: 'white',
+                padding: '30px',
+                borderRadius: '12px',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                cursor: 'pointer',
+                transition: 'transform 0.2s',
+              }} onMouseOver={e => e.currentTarget.style.transform = 'translateY(-5px)'} onMouseOut={e => e.currentTarget.style.transform = 'translateY(0)'}>
+                <div style={{ fontSize: '40px', marginBottom: '15px' }}>✓</div>
+                <h3 style={{ marginBottom: '10px', color: '#1e40af' }}>Verify & Vote</h3>
+                <p style={{ color: '#666' }}>Enter your details and cast your vote</p>
+              </div>
+              <div onClick={() => setCurrentPage('candidates')} style={{
+                backgroundColor: 'white',
+                padding: '30px',
+                borderRadius: '12px',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                cursor: 'pointer',
+                transition: 'transform 0.2s',
+              }} onMouseOver={e => e.currentTarget.style.transform = 'translateY(-5px)'} onMouseOut={e => e.currentTarget.style.transform = 'translateY(0)'}>
+                <div style={{ fontSize: '40px', marginBottom: '15px' }}>👥</div>
+                <h3 style={{ marginBottom: '10px', color: '#1e40af' }}>View Candidates</h3>
+                <p style={{ color: '#666' }}>See all candidates and their profiles</p>
+              </div>
+            </div>
+            <div style={{ marginTop: '50px', padding: '25px', backgroundColor: '#e0e7ff', borderRadius: '12px', borderLeft: '4px solid #1e40af' }}>
+              <p style={{ color: '#1e40af', fontWeight: 'bold' }}>📊 Election Stats</p>
+              <p style={{ color: '#666', marginTop: '10px' }}>Total Registered Voters: <strong>{voters.length}</strong> | Total Votes Cast: <strong>{Object.keys(votes).length}</strong></p>
+            </div>
+          </div>
+        )}
+
+        {/* REGISTER PAGE */}
+        {currentPage === 'register' && !currentUser && (
+          <div style={{ maxWidth: '500px', margin: '0 auto', backgroundColor: 'white', padding: '40px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+            <h2 style={{ color: '#1e40af', marginBottom: '30px', textAlign: 'center' }}>Voter Registration</h2>
+            <form onSubmit={handleRegister}>
+              <div style={{ marginBottom: '20px' }}>
+                <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold', color: '#333' }}>Full Name *</label>
+                <input
+                  type="text"
+                  value={registrationData.fullName}
+                  onChange={(e) => setRegistrationData({ ...registrationData, fullName: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '12px',
+                    border: '1px solid #ddd',
+                    borderRadius: '6px',
+                    fontSize: '14px',
+                    boxSizing: 'border-box'
+                  }}
+                  placeholder="Enter your full name"
+                />
+              </div>
+              <div style={{ marginBottom: '20px' }}>
+                <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold', color: '#333' }}>Student ID *</label>
+                <input
+                  type="text"
+                  value={registrationData.studentId}
+                  onChange={(e) => setRegistrationData({ ...registrationData, studentId: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '12px',
+                    border: '1px solid #ddd',
+                    borderRadius: '6px',
+                    fontSize: '14px',
+                    boxSizing: 'border-box'
+                  }}
+                  placeholder="e.g., STU12345"
+                />
+              </div>
+              <div style={{ marginBottom: '20px' }}>
+                <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold', color: '#333' }}>Email *</label>
+                <input
+                  type="email"
+                  value={registrationData.email}
+                  onChange={(e) => setRegistrationData({ ...registrationData, email: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '12px',
+                    border: '1px solid #ddd',
+                    borderRadius: '6px',
+                    fontSize: '14px',
+                    boxSizing: 'border-box'
+                  }}
+                  placeholder="your.email@university.edu"
+                />
+              </div>
+              <div style={{ marginBottom: '20px' }}>
+                <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold', color: '#333' }}>Phone Number</label>
+                <input
+                  type="tel"
+                  value={registrationData.phone}
+                  onChange={(e) => setRegistrationData({ ...registrationData, phone: e.target.value })}
+                  style={{
+                    width: '100%',
+                    padding: '12px',
+                    border: '1px solid #ddd',
+                    borderRadius: '6px',
+                    fontSize: '14px',
+                    boxSizing: 'border-box'
+                  }}
+                  placeholder="+234..."
+                />
+              </div>
+              {registrationMessage && (
+                <div style={{
+                  padding: '12px',
+                  marginBottom: '20px',
+                  borderRadius: '6px',
+                  backgroundColor: registrationMessage.includes('successful') ? '#d1fae5' : '#fee2e2',
+                  color: registrationMessage.includes('successful') ? '#065f46' : '#991b1b'
+                }}>
+                  {registrationMessage}
+                </div>
+              )}
+              <button
+                type="submit"
+                style={{
+                  width: '100%',
+                  padding: '12px',
+                  backgroundColor: '#1e40af',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '6px',
+                  fontSize: '16px',
+                  fontWeight: 'bold',
+                  cursor: 'pointer'
+                }}
+              >
+                Register
+              </button>
+            </form>
+            <p style={{ textAlign: 'center', marginTop: '20px', color: '#666' }}>
+              Already registered? <button onClick={() => setCurrentPage('verify')} style={{ background: 'none', border: 'none', color: '#1e40af', cursor: 'pointer', textDecoration: 'underline', fontWeight: 'bold' }}>Go to Verify & Vote</button>
+            </p>
+          </div>
+        )}
+
+        {/* VERIFY PAGE */}
+        {currentPage === 'verify' && !currentUser && (
+          <div style={{ maxWidth: '500px', margin: '0 auto', backgroundColor: 'white', padding: '40px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+            <h2 style={{ color: '#1e40af', marginBottom: '30px', textAlign: 'center' }}>Verify Your Details</h2>
+            <div style={{ marginBottom: '20px' }}>
+              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold', color: '#333' }}>Enter Your Student ID</label>
+              <input
+                type="text"
+                id="verifyId"
+                style={{
+                  width: '100%',
+                  padding: '12px',
+                  border: '1px solid #ddd',
+                  borderRadius: '6px',
+                  fontSize: '14px',
+                  boxSizing: 'border-box'
+                }}
+                placeholder="e.g., STU12345"
+              />
+            </div>
+            <button
+              onClick={() => {
+                const studentId = document.getElementById('verifyId').value;
+                handleVerifyVoter(studentId);
+              }}
+              style={{
+                width: '100%',
+                padding: '12px',
+                backgroundColor: '#16a34a',
+                color: 'white',
+                border: 'none',
+                borderRadius: '6px',
+                fontSize: '16px',
+                fontWeight: 'bold',
+                cursor: 'pointer'
+              }}
+            >
+              Verify & Continue to Voting
+            </button>
+            <div style={{ marginTop: '30px', padding: '20px', backgroundColor: '#f3f4f6', borderRadius: '6px' }}>
+              <p style={{ color: '#666', fontSize: '14px' }}>
+                <strong>Not registered yet?</strong> <button onClick={() => setCurrentPage('register')} style={{ background: 'none', border: 'none', color: '#1e40af', cursor: 'pointer', textDecoration: 'underline', fontWeight: 'bold' }}>Register here</button>
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* CANDIDATES PAGE */}
+        {currentPage === 'candidates' && !currentUser && (
+          <div>
+            <h2 style={{ color: '#1e40af', marginBottom: '30px', textAlign: 'center' }}>Candidates</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '25px' }}>
+              {candidates.map(candidate => (
+                <div key={candidate.id} style={{
+                  backgroundColor: 'white',
+                  borderRadius: '12px',
+                  overflow: 'hidden',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+                }}>
+                  <div style={{ backgroundColor: '#f0f9ff', padding: '40px', textAlign: 'center', fontSize: '80px' }}>
+                    {candidate.photo}
+                  </div>
+                  <div style={{ padding: '20px' }}>
+                    <h3 style={{ color: '#1e40af', marginBottom: '5px' }}>{candidate.name}</h3>
+                    <p style={{ color: '#666', fontSize: '14px', marginBottom: '12px', fontWeight: 'bold' }}>Position: {candidate.position}</p>
+                    <p style={{ color: '#666', fontSize: '14px', lineHeight: '1.5', marginBottom: '15px' }}>{candidate.bio}</p>
+                    <div style={{ padding: '10px', backgroundColor: '#f3f4f6', borderRadius: '6px', textAlign: 'center', color: '#1e40af', fontWeight: 'bold' }}>
+                      Votes: {candidate.votes}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* VOTING PAGE */}
+        {currentPage === 'voting' && currentUser && (
+          <div>
+            <h2 style={{ color: '#1e40af', marginBottom: '30px', textAlign: 'center' }}>Select Your Candidate</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '25px' }}>
+              {candidates.map(candidate => (
+                <div 
+                  key={candidate.id}
+                  onClick={() => handleVote(candidate.id)}
+                  style={{
+                    backgroundColor: 'white',
+                    borderRadius: '12px',
+                    overflow: 'hidden',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                    cursor: 'pointer',
+                    transition: 'all 0.3s',
+                    transform: 'scale(1)',
+                    border: '2px solid transparent'
+                  }}
+                  onMouseOver={e => {
+                    e.currentTarget.style.transform = 'scale(1.05)';
+                    e.currentTarget.style.boxShadow = '0 8px 16px rgba(0,0,0,0.2)';
+                  }}
+                  onMouseOut={e => {
+                    e.currentTarget.style.transform = 'scale(1)';
+                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
+                  }}
+                >
+                  <div style={{ backgroundColor: '#f0f9ff', padding: '40px', textAlign: 'center', fontSize: '80px' }}>
+                    {candidate.photo}
+                  </div>
+                  <div style={{ padding: '20px' }}>
+                    <h3 style={{ color: '#1e40af', marginBottom: '5px' }}>{candidate.name}</h3>
+                    <p style={{ color: '#666', fontSize: '14px', marginBottom: '12px', fontWeight: 'bold' }}>Position: {candidate.position}</p>
+                    <p style={{ color: '#666', fontSize: '14px', lineHeight: '1.5' }}>{candidate.bio}</p>
+                    <button style={{
+                      width: '100%',
+                      marginTop: '15px',
+                      padding: '10px',
+                      backgroundColor: '#1e40af',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '6px',
+                      cursor: 'pointer',
+                      fontWeight: 'bold'
+                    }}>
+                      Vote for {candidate.name}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* VOTED PAGE */}
+        {currentPage === 'voted' && !currentUser && (
+          <div style={{ textAlign: 'center', maxWidth: '500px', margin: '100px auto' }}>
+            <div style={{ fontSize: '80px', marginBottom: '20px' }}>✓</div>
+            <h2 style={{ color: '#16a34a', marginBottom: '15px' }}>Vote Recorded Successfully!</h2>
+            <p style={{ color: '#666', fontSize: '16px', marginBottom: '30px' }}>
+              Your vote has been securely recorded. Thank you for participating in the election.
+            </p>
+            <button
+              onClick={() => setCurrentPage('home')}
+              style={{
+                padding: '12px 30px',
+                backgroundColor: '#1e40af',
+                color: 'white',
+                border: 'none',
+                borderRadius: '6px',
+                fontSize: '16px',
+                fontWeight: 'bold',
+                cursor: 'pointer'
+              }}
+            >
+              Return to Home
+            </button>
+          </div>
+        )}
+      </main>
+
+      {/* Footer */}
+      <footer style={{ backgroundColor: '#f3f4f6', padding: '20px', marginTop: '50px', textAlign: 'center', color: '#666', fontSize: '14px', borderTop: '1px solid #e5e7eb' }}>
+        <p>© 2026 Department Election Portal. All rights reserved.</p>
+      </footer>
+    </div>
+  );
+}
